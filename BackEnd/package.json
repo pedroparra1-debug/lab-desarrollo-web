@@ -1,0 +1,27 @@
+{
+  "name": "cyber",
+  "version": "1.0.0",
+  "description": "hola buenas tarde profesor.\r este proyecto fue creado por:\r         Pedro Parra.\r         Carlos Garcia.\r         Cristobal Flores.\r         Benjamin MEnares.\r         de la seccion: 5 y del grupo: 4.\r Que hace nuestro proyecto?\r     Este proyecto es un cibercafe en que registramos a los clientes, horas y pedidos de los clientes.\r Documentacion del proyecto:\r Fecha: 8/9/2026.\r     Pedro{\r     Al iniciar el proyecto lo primero que hizo fue crear un repositorio y subirlo a github para asi poder compartir los avaces entre los participantes del grupo.\r     A continuacion solo se hicieron cosas basicas como:\r         Declarar la version del html.\r         Establecer el idioma.\r         Abrir y cerrar lo siguiente: head, el html y el body.\r         Establecer el uso de las eñes.\r         Colocar el titulo de la pagina.\r     }\r Fecha: 12/9.\r     cristobalflores5{\r     se crea el archivo login.html y la base del login(dos botones para redirigirse a las distintas vistas)\r     creacion del archivo vista_admin.html\r     creacion del archivo vista_encargado.html\r     }\r     Pedro{\r         Reorgazacion, reestructuracion y rediseño del login.html, a su ves le agregue detalles visuales como una imagen, cambio de color del fondo y un borde para el form, se reestructuro mediante flexbox para la divicion de la pagina.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pedroparra1-debug/lab-desarrollo-web.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/pedroparra1-debug/lab-desarrollo-web/issues"
+  },
+  "homepage": "https://github.com/pedroparra1-debug/lab-desarrollo-web#readme",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongoose": "^9.12.1"
+  }
+}
