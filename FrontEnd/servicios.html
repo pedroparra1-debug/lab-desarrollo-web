@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CyberNet - Administración de Servicios</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="main.css">
 </head>
 <body>
     <header class="encabezado">
@@ -24,9 +24,9 @@
             <table>
                 <thead>
                     <tr>
-                    <th>Nombre</th>
-                    <th>Precio</th>
-                     <th>Acciones</th>
+                        <th>Nombre</th>
+                        <th>Precio</th>
+                        <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="tabla-servicios">
@@ -36,68 +36,97 @@
     </main>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
-            const inputNombre=document.getElementById("nombre-servicio");
-            const inputPrecio=document.getElementById("precio-servicio");
-            const btnGuardar=document.getElementById("btn-guardar-servicio");
-            const tbodyServicios=document.getElementById("tabla-servicios");
-            function cargarServicios(){
-                tbodyServicios.innerHTML="";
-                if (!localStorage.getItem("servicios") || JSON.parse(localStorage.getItem("servicios")).length === 0) {
-                    const serviciosIniciales =[
-                        { nombre: "Impresión B/N (Hoja)", precio: "$100" },
-                        { nombre: "Bebida Lata 350ml", precio: "$1.200" },
-                        { nombre: "Snack / Galletas", precio: "$800" }
-                    ];
-                    localStorage.setItem("servicios", JSON.stringify(serviciosIniciales));
-                }
-                const listaServicios=JSON.parse(localStorage.getItem("servicios"))||[];
-                if(listaServicios.length > 0){
-                    listaServicios.forEach((servicio, index) =>{
-                        const fila = document.createElement("tr");
-                        fila.innerHTML=`
-                            <td>${servicio.nombre}</td>
-                            <td>${servicio.precio}</td>
-                            <td><button class="btn-accion apagar btn-eliminar-servicio" data-index="${index}" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
-                        `;
-                        tbodyServicios.appendChild(fila);
-                    });
-                }else{
-                    tbodyServicios.innerHTML=`<tr><td colspan="3" style="text-align: center;">No hay servicios registrados.</td></tr>`;
-                }
-            }
-            cargarServicios();
-            btnGuardar.addEventListener("click",() =>{
-                const nombre=inputNombre.value.trim();
-                const precioVal=inputPrecio.value.trim();
+            const inputNombre = document.getElementById("nombre-servicio");
+            const inputPrecio = document.getElementById("precio-servicio");
+            const btnGuardar = document.getElementById("btn-guardar-servicio");
+            const tbodyServicios = document.getElementById("tabla-servicios");
 
-                if(!nombre||!precioVal){
-                 alert("Por favor, completa ambos campos para registrar el servicio.");
-                return;
-                }
-                const precioFormateado=preciovalFormateado(precioVal);
-                let listaServicios=JSON.parse(localStorage.getItem("servicios")) || [];
-                listaServicios.push({nombre:nombre, precio: precioFormateado });
-            
-                localStorage.setItem("servicios", JSON.stringify(listaServicios));
-                inputNombre.value="";
-                inputPrecio.value="";
-                cargarServicios();
-            });
-            function preciovalFormateado(valor){
+            function formatearPrecio(valor) {
                 if (valor.startsWith("$")) return valor;
-                return "$"+Number(valor).toLocaleString("es-CL");
+                return "$" + Number(valor).toLocaleString("es-CL");
             }
-            tbodyServicios.addEventListener("click", (event) =>{
-                if(event.target.classList.contains("btn-eliminar-servicio")){
-                    const index=event.target.getAttribute("data-index");
-                    let listaServicios=JSON.parse(localStorage.getItem("servicios"))||[];
-                    if (confirm("¿Estás seguro de eliminar este servicio?")){
-                        listaServicios.splice(index, 1);
-                        localStorage.setItem("servicios", JSON.stringify(listaServicios));
-                        cargarServicios();
+
+            // Cargar servicios
+            async function cargarServicios() {
+                try {
+                    const respuesta = await fetch("/api/servicios");
+                    const listaServicios = await respuesta.json();
+                    tbodyServicios.innerHTML = "";
+
+                    if (listaServicios.length > 0) {
+                        listaServicios.forEach((servicio) => {
+                            const fila = document.createElement("tr");
+                            fila.innerHTML = `
+                                <td>${servicio.nombre}</td>
+                                <td>${servicio.precio}</td>
+                                <td><button class="btn-accion apagar btn-eliminar-servicio" data-id="${servicio._id}" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
+                            `;
+                            tbodyServicios.appendChild(fila);
+                        });
+                    } else {
+                        tbodyServicios.innerHTML = `<tr><td colspan="3" style="text-align: center;">No hay servicios registrados.</td></tr>`;
+                    }
+                } catch (error) {
+                    alert("No se pudieron cargar los servicios.");
+                }
+            }
+
+            // Guardar servicio
+            btnGuardar.addEventListener("click", async () => {
+                const nombre = inputNombre.value.trim();
+                const precioVal = inputPrecio.value.trim();
+
+                if (!nombre || !precioVal || Number(precioVal) <= 0) {
+                    alert("Por favor, ingresa un nombre y un precio válido.");
+                    return;
+                }
+
+                const precioFormateado = formatearPrecio(precioVal);
+
+                try {
+                    const respuesta = await fetch("/api/servicios", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ nombre: nombre, precio: precioFormateado })
+                    });
+
+                    if (!respuesta.ok) {
+                        alert("Error al guardar el servicio.");
+                        return;
+                    }
+
+                    inputNombre.value = "";
+                    inputPrecio.value = "";
+                    await cargarServicios();
+                } catch (error) {
+                    alert("No se pudo conectar con el servidor.");
+                }
+            });
+
+            // Eliminar servicio
+            tbodyServicios.addEventListener("click", async (event) => {
+                if (event.target.classList.contains("btn-eliminar-servicio")) {
+                    const id = event.target.getAttribute("data-id");
+                    if (!confirm("¿Estás seguro de eliminar este servicio?")) return;
+
+                    try {
+                        const respuesta = await fetch(`/api/servicios/${id}`, {
+                            method: "DELETE"
+                        });
+
+                        if (!respuesta.ok) {
+                            alert("Error al eliminar el servicio.");
+                            return;
+                        }
+
+                        await cargarServicios();
+                    } catch (error) {
+                        alert("No se pudo conectar con el servidor.");
                     }
                 }
             });
+
+            cargarServicios();
         });
     </script>
 </body>
