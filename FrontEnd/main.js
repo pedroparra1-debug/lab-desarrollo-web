@@ -112,7 +112,7 @@ const estadosesion={}
 tarjetasPC.forEach((tarjeta)=>{
     const idPC=tarjeta.id;
     const selectmodo=tarjeta.querySelector(".modo-seleccionado");
-    const selectCliente=tarjeta.querySelector(".cliente-selecconado");
+    const selectCliente=tarjeta.querySelector(".cliente-seleccionado");
     const inputTiempo=tarjeta.querySelector(".tiempo-input");
     const selectUnidad=tarjeta.querySelector(".unidad");
     const displayCosto=tarjeta.querySelector(".costo");
@@ -145,9 +145,13 @@ tarjetasPC.forEach((tarjeta)=>{
         btnIniciar.textContent="Reanudar";
         return;
         }
+        if (selectmodo.value === "desactivado") {
+    alert("Este equipo está desactivado.");
+    return;
+}
         if(estadoactual.segundosRestantes===0){
             const tiempoValor=parseInt(inputTiempo.value, 10);
-            if(isNaN(tiempoValor)||tiempoValor<0){
+            if(isNaN(tiempoValor)||tiempoValor<=0){
                 alert("eso es imposible, no existe el tiempo negativo xd.");
                 return;
             }
