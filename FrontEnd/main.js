@@ -1,19 +1,45 @@
 document.addEventListener("DOMContentLoaded", () => {
-    function cargarSelectoresServicios(){
+  async function cargarSelectoresServicios(){
         const selects=document.querySelectorAll(".select-agregar-servicio");
-        const listaServicios=JSON.parse(localStorage.getItem("servicios"))||[];
-     selects.forEach(select=>{
-            select.innerHTML=`<option value="">Agregar servicio</option>`;
-         listaServicios.forEach(serv=>{
-         const precioNumerico=parseInt(serv.precio.replace(/[^0-9]/g, ""))||0;
-            const option=document.createElement("option");
-         option.value=precioNumerico;
-         option.textContent=`${serv.nombre} (${serv.precio})`;
-         select.appendChild(option);
-         });
-     });
+        try {
+            const resp=await fetch("/api/servicios");
+            const listaServicios=await resp.json();
+            selects.forEach(select=>{
+                select.innerHTML=`<option value="">Agregar servicio</option>`;
+                listaServicios.forEach(serv=>{
+                    const precioNumerico=parseInt(String(serv.precio).replace(/[^0-9]/g, ""))||0;
+                    const option=document.createElement("option");
+                    option.value=precioNumerico;
+                    option.textContent=`${serv.nombre} (${serv.precio})`;
+                    select.appendChild(option);
+                });
+            });
+        } catch(error) {
+            console.log("Error cargando servicios", error);
+        }
     }
-    cargarSelectoresServicios(); 
+
+    async function cargarSelectoresClientes(){
+        const selects=document.querySelectorAll(".cliente-seleccionado");
+        try {
+            const resp=await fetch("/api/clientes");
+            const listaClientes=await resp.json();
+            selects.forEach(select=>{
+                select.innerHTML=`<option value="Cliente General">Cliente General</option>`;
+                listaClientes.forEach(cli=>{
+                    const option=document.createElement("option");
+                    option.value=cli.nombre;
+                    option.textContent=`${cli.nombre} (${cli.rut})`;
+                    select.appendChild(option);
+                });
+            });
+        } catch(error) {
+            console.log("Error cargando clientes", error);
+        }
+    }
+
+    cargarSelectoresServicios();
+    cargarSelectoresClientes();
     
     document.addEventListener("click", (event) =>{
         if(event.target.classList.contains("btn-sumar-servicio")){
