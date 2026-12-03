@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="es">
-<head> 
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0077b6">
-    <title>CyberCafé - Historial de Sesiones</title>    
-    <link rel="stylesheet" href="main.css">   
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0077b6">
+    <title>CyberCafé - Historial de Sesiones</title>
+    <link rel="stylesheet" href="main.css">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-<body> 
+<body>
     <header class="encabezado">
         <div class="logo">
             <h1>Panel CyberNet</h1>
-            </div>
+        </div>
         <nav class="navegacion">
             <a href="main.html">Inicio/PCs</a>
             <a href="clientes.html">Gestión de Clientes</a>
@@ -20,17 +20,17 @@
             <a href="boleta.html">Generar Boleta</a>
         </nav>
         <div class="Usuario">
-            <p>Rol: <strong id="rol-display">Administrador</strong></p>
+            <p>Rol: <strong id="rol-display">Encargado</strong></p>
             <a href="login.html" class="Boton_cerrar_sesion">Cerrar sesión</a>
         </div>
     </header>
     <main class="main-container">
         <h2>Historial de Sesiones</h2>
         <section class="historial" style="margin-top: 20px;">
-            <h3>filtros</h3>
+            <h3>Filtros</h3>
             <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-            <input type="date" id="filtro-fecha" placeholder="Filtrar por fecha">
-            <input type="text" id="filtro-cliente" placeholder="Filtrar por Nobre">
+                <input type="date" id="filtro-fecha" placeholder="Filtrar por fecha">
+                <input type="text" id="filtro-cliente" placeholder="Filtrar por nombre">
                 <select id="filtro-pc">
                     <option value="">Filtrar por PC</option>
                     <option value="pc1">PC 1</option>
@@ -41,119 +41,131 @@
             </div>
         </section>
         <section class="historial">
-            <h3>Historial anteriores</h3>
+            <h3>Sesiones anteriores</h3>
             <table>
                 <thead>
                     <tr>
                         <th>Fecha</th>
                         <th>Cliente</th>
-                         <th>PC</th>
-                        <th>tiempo total</th>
+                        <th>PC</th>
+                        <th>Tiempo total</th>
                         <th>Monto</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>2026-10-15</td>
-                        <td>Pedro Parra</td>
-                        <td>PC 1</td>
-                        <td>2 horas</td>
-                        <td>$12.000</td>
-                        <td><button class="btn-accion apagar btn-eliminar-historial" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
-                    </tr>
-                    <tr>
-                        <td>2026-10-15</td>
-                        <td>Carlos Garcia</td>
-                        <td>PC 2</td>
-                        <td>2 hora</td>
-                        <td>$12.000</td>
-                        <td><button class="btn-accion apagar btn-eliminar-historial" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
-                    </tr>
                 </tbody>
             </table>
         </section>
     </main>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js')
-        .then(reg => console.log('Service Worker registrado:', reg.scope))
-        .catch(err => console.error('Error al registrar SW:', err));
-    });
-  }
-</script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const rol = localStorage.getItem("userrole") || "Encargado";
+            const textoRol = document.getElementById("rol-display");
+            if (textoRol) {
+                textoRol.textContent = rol;
+            }
+
+            const tbody = document.querySelector("tbody");
+            const inputFecha = document.getElementById("filtro-fecha");
+            const inputCliente = document.getElementById("filtro-cliente");
+            const selectPC = document.getElementById("filtro-pc");
+
+            // Cargar historial desde MongoDB
+            async function cargarHistorial() {
+                try {
+                    const respuesta = await fetch("/api/historial");
+                    const historialGuardado = await respuesta.json();
+                    tbody.innerHTML = "";
+
+                    if (historialGuardado.length > 0) {
+                        historialGuardado.forEach((registro) => {
+                            const fila = document.createElement("tr");
+                            fila.innerHTML = `
+                                <td>${registro.fecha}</td>
+                                <td>${registro.cliente}</td>
+                                <td>${registro.pc}</td>
+                                <td>${registro.tiempo}</td>
+                                <td>${registro.monto || registro.costo || "$0"}</td>
+                                <td><button class="btn-accion apagar btn-eliminar-historial" data-id="${registro._id}" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
+                            `;
+                            tbody.appendChild(fila);
+                        });
+                        aplicarFiltros();
+                    } else {
+                        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center;">No hay registros en el historial.</td></tr>`;
+                    }
+                } catch (error) {
+                    alert("No se pudo cargar el historial.");
+                }
+            }
+
+            // Eliminar registro en MongoDB
+            tbody.addEventListener("click", async (event) => {
+                if (event.target.classList.contains("btn-eliminar-historial")) {
+                    const id = event.target.getAttribute("data-id");
+                    if (!confirm("¿Está seguro de que desea eliminar este registro del historial?")) return;
+
+                    try {
+                        const respuesta = await fetch(`/api/historial/${id}`, {
+                            method: "DELETE"
+                        });
+
+                        if (!respuesta.ok) {
+                            alert("Error al eliminar el registro.");
+                            return;
+                        }
+
+                        await cargarHistorial();
+                    } catch (error) {
+                        alert("No se pudo conectar con el servidor.");
+                    }
+                }
+            });
+
+            // Filtrar tabla en vivo
+            function aplicarFiltros() {
+                const fechaVal = inputFecha.value;
+                const clienteVal = inputCliente.value.toLowerCase().trim();
+                const pcVal = selectPC.value.toLowerCase().trim();
+                const filas = tbody.querySelectorAll("tr");
+
+                filas.forEach((fila) => {
+                    if (fila.cells.length < 3) return;
+                    const fechaTexto = fila.cells[0].textContent.toLowerCase();
+                    const clienteTexto = fila.cells[1].textContent.toLowerCase();
+                    const pcTexto = fila.cells[2].textContent.toLowerCase();
+
+                    const coincideFecha = !fechaVal || fechaTexto.includes(fechaVal);
+                    const coincideCliente = !clienteVal || clienteTexto.includes(clienteVal);
+                    const pcLimpio = pcVal.replace(/\s+/g, "");
+                    const pcFilaLimpia = pcTexto.replace(/\s+/g, "");
+                    const coincidePC = !pcVal || pcFilaLimpia.includes(pcLimpio);
+
+                    if (coincideFecha && coincideCliente && coincidePC) {
+                        fila.style.display = "";
+                    } else {
+                        fila.style.display = "none";
+                    }
+                });
+            }
+
+            if (inputFecha) inputFecha.addEventListener("input", aplicarFiltros);
+            if (inputCliente) inputCliente.addEventListener("input", aplicarFiltros);
+            if (selectPC) selectPC.addEventListener("change", aplicarFiltros);
+
+            cargarHistorial();
+        });
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('Service Worker registrado:', reg.scope))
+                    .catch(err => console.error('Error al registrar SW:', err));
+            });
+        }
+    </script>
 </body>
 </html>
-
-<script>
-    document.addEventListener("DOMContentLoaded", () => {
-        const tbody=document.querySelector("tbody");
-        function cargarHistorial(){
-            tbody.innerHTML="";
-        if(!localStorage.getItem("historial")){
-            const historialInicial=[
-                {fecha:"2026-10-15", cliente:"Pedro Parra", pc:"PC 1", tiempo:"2 horas", monto:"$12.000"},
-                {fecha:"2026-10-15", cliente:"Carlos Garcia", pc:"PC 2", tiempo:"2 horas", monto:"$12.000"}
-            ];
-            localStorage.setItem("historial", JSON.stringify(historialInicial));
-        }
-        const historialuardado=JSON.parse(localStorage.getItem("historial")) || [];
-        if(historialuardado.length > 0){
-            historialuardado.forEach((historial, index) => {
-                const fila=document.createElement("tr");
-                fila.innerHTML=`
-                        <td>${historial.fecha}</td>
-                        <td>${historial.cliente}</td>
-                        <td>${historial.pc}</td>
-                        <td>${historial.tiempo}</td>
-                        <td>${historial.monto || historial.costo}</td>
-                        <td><button class="btn-accion apagar btn-eliminar-historial" data-index="${index}" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
-                    `;
-                tbody.appendChild(fila);
-            });
-        } else {
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center;">No hay registros en el historial.</td></tr>`;
-            }
-        }
-        cargarHistorial();
-tbody.addEventListener("click", (event) => {
-            if(event.target.classList.contains("btn-eliminar-historial")){
-                const index=event.target.getAttribute("data-index");
-                let historialuardado=JSON.parse(localStorage.getItem("historial")) || [];
-                if(confirm("¿Está seguro de que desea eliminar este registro del historial?")){
-                    historialuardado.splice(index, 1);
-                    localStorage.setItem("historial", JSON.stringify(historialuardado));
-                    cargarHistorial();
-                }
-            }
-        });
-        const inputFecha=document.getElementById("filtro-fecha");
-        const inputCliente=document.getElementById("filtro-cliente");
-        const selectPC=document.getElementById("filtro-pc");
-        function aplicarFiltros(){
-            const fechaval=inputFecha.value;
-            const clienteval=inputCliente.value.toLowerCase().trim();
-            const pcval=selectPC.value.toLowerCase().trim();
-            const filas=tbody.querySelectorAll("tr");
-             filas.forEach(fila => {
-                const fechatexto=fila.cells[0].textContent.toLowerCase();
-                const clientetexto=fila.cells[1].textContent.toLowerCase();
-                const pctexto=fila.cells[2].textContent.toLowerCase();
-                const coincidefecha=!fechaval || fechatexto.includes(fechaval);
-                const coincidecliente=!clienteval || clientetexto.includes(clienteval);
-                const pclimpio=pcval.replace(/\s+/g, '');
-                const pcfilimpia=pctexto.replace(/\s+/g, '');
-                const coincidepc=!pcval || pcfilimpia.includes(pclimpio);
-                if(coincidefecha&&coincidecliente&&coincidepc) {
-                    fila.style.display="";
-                }else{
-                    fila.style.display="none";
-                }
-            });
-        }
-    if(inputFecha) inputFecha.addEventListener("input", aplicarFiltros);
-    if(inputCliente) inputCliente.addEventListener("input", aplicarFiltros);
-    if(selectPC) selectPC.addEventListener("change", aplicarFiltros);
-    });
-    </script>
