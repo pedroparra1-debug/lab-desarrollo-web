@@ -53,84 +53,62 @@
                         <th>Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td>2026-10-15</td>
-                        <td>Pedro Parra</td>
-                        <td>PC 1</td>
-                        <td>2 horas</td>
-                        <td>$12.000</td>
-                        <td><button class="btn-accion apagar btn-eliminar-historial" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
-                    </tr>
-                    <tr>
-                        <td>2026-10-15</td>
-                        <td>Carlos Garcia</td>
-                        <td>PC 2</td>
-                        <td>2 hora</td>
-                        <td>$12.000</td>
-                        <td><button class="btn-accion apagar btn-eliminar-historial" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
-                    </tr>
-                </tbody>
+                <tbody id="historial(Tabla)"></tbody>
             </table>
         </section>
     </main>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js')
-        .then(reg => console.log('Service Worker registrado:', reg.scope))
-        .catch(err => console.error('Error al registrar SW:', err));
-    });
-  }
-</script>
-</body>
-</html>
 
 <script>
     document.addEventListener("DOMContentLoaded", () => {
-        const tbody=document.querySelector("tbody");
-        function cargarHistorial(){
-            tbody.innerHTML="";
-        if(!localStorage.getItem("historial")){
-            const historialInicial=[
-                {fecha:"2026-10-15", cliente:"Pedro Parra", pc:"PC 1", tiempo:"2 horas", monto:"$12.000"},
-                {fecha:"2026-10-15", cliente:"Carlos Garcia", pc:"PC 2", tiempo:"2 horas", monto:"$12.000"}
-            ];
-            localStorage.setItem("historial", JSON.stringify(historialInicial));
-        }
-        const historialuardado=JSON.parse(localStorage.getItem("historial")) || [];
-        if(historialuardado.length > 0){
-            historialuardado.forEach((historial, index) => {
-                const fila=document.createElement("tr");
-                fila.innerHTML=`
-                        <td>${historial.fecha}</td>
-                        <td>${historial.cliente}</td>
-                        <td>${historial.pc}</td>
-                        <td>${historial.tiempo}</td>
-                        <td>${historial.monto || historial.costo}</td>
-                        <td><button class="btn-accion apagar btn-eliminar-historial" data-index="${index}" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
-                    `;
-                tbody.appendChild(fila);
-            });
-        } else {
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center;">No hay registros en el historial.</td></tr>`;
-            }
-        }
-        cargarHistorial();
-tbody.addEventListener("click", (event) => {
-            if(event.target.classList.contains("btn-eliminar-historial")){
-                const index=event.target.getAttribute("data-index");
-                let historialuardado=JSON.parse(localStorage.getItem("historial")) || [];
-                if(confirm("¿Está seguro de que desea eliminar este registro del historial?")){
-                    historialuardado.splice(index, 1);
-                    localStorage.setItem("historial", JSON.stringify(historialuardado));
-                    cargarHistorial();
-                }
-            }
-        });
+        const rol=localStorage.getItem("userrole")||"Encargado";
+        const textoRol=document.getElementById("rol-display");
+        if(textoRol)textoRol.textContent=rol;
+        const tbody=document.getElementById("historial(Tabla)");
         const inputFecha=document.getElementById("filtro-fecha");
         const inputCliente=document.getElementById("filtro-cliente");
         const selectPC=document.getElementById("filtro-pc");
+        async function cargarHistorial() {
+            try {
+                const respuesta=await fetch("/api/historial");
+                const listaHistorial=await respuesta.json();
+                tbody.innerHTML="";
+                if(listaHistorial.length>0){
+                    listaHistorial.forEach((item) => {
+                        const fila=document.createElement("tr");
+                        fila.innerHTML=`
+                            <td>${item.fecha}</td>
+                            <td>${item.cliente}</td>
+                            <td>${item.pc}</td>
+                            <td>${item.tiempo}</td>
+                            <td>${item.monto}</td>
+                            <td><button class="btn-accion apagar btn-eliminar-historial" data-id="${item._id}" style="padding: 4px 8px; width: auto;">Eliminar</button></td>
+                        `;
+                        tbody.appendChild(fila);
+                    });
+                }else{
+                        tbody.innerHTML=`<tr><td colspan="6" style="text-align: center;">No hay registros en el historial.</td></tr>`;
+                    }
+                }catch(error){
+                alert("No se pudo cargar el historial.");}}
+
+        tbody.addEventListener("click", async (event) => {
+            if(event.target.classList.contains("btn-eliminar-historial")){
+                const id=event.target.getAttribute("data-id");
+                if(confirm("¿Estás seguro de eliminar este registro del historial?")){
+                    try {
+                        const respuesta=await fetch(`/api/historial/${id}`, { 
+                            method: "DELETE" });
+                        if(!respuesta.ok){
+                            alert("Error al eliminar el registro del historial.");
+                            return;
+                        }await cargarHistorial();}
+                        catch(error){
+                            alert("No se pudo conectar con el servidor.");
+                        }
+                }
+            }
+        });
+
         function aplicarFiltros(){
             const fechaval=inputFecha.value;
             const clienteval=inputCliente.value.toLowerCase().trim();
@@ -155,5 +133,18 @@ tbody.addEventListener("click", (event) => {
     if(inputFecha) inputFecha.addEventListener("input", aplicarFiltros);
     if(inputCliente) inputCliente.addEventListener("input", aplicarFiltros);
     if(selectPC) selectPC.addEventListener("change", aplicarFiltros);
-    });
+cargarHistorial();    
+});
     </script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => console.log('Service Worker registrado:', reg.scope))
+        .catch(err => console.error('Error al registrar SW:', err));
+    });
+  }
+</script>
+</body>
+</html>
