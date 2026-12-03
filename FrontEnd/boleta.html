@@ -197,7 +197,7 @@
                     return valido;
                 },
 
-                generarBoleta() {
+                async generarBoleta() {
                     if (!this.validarFormulario()) return;
 
                     const totalCalculado = this.cantidad * this.precioUnitario;
@@ -208,7 +208,25 @@
                     this.numeroBoleta = 'BOL-' + Math.floor(100000 + Math.random() * 900000);
                     this.fecha = new Date().toLocaleString('es-CL');
                     this.boletaEmitida = true;
-                }
+
+                    const registroHistorial = {
+                            fecha: new Date().toISOString().split('T')[0],
+                            cliente: `${this.nombre} (${this.rut})`,
+                            pc: this.servicio,
+                            tiempo: `${this.cantidad} unid/hrs`,
+                            monto: `$${totalCalculado.toLocaleString('es-CL')}`
+                        };
+
+                        try {
+                            await fetch('/api/historial', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(registroHistorial)
+                            });
+                        } catch (e) {
+                            console.log('Error guardando boleta en historial', e);
+                        }
+                    }
             };
         }
     </script>
