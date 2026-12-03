@@ -1,0 +1,13 @@
+{
+  "name":"CyberNet - Gestión de Cybercafé",
+  "short_name":"CyberNet",
+  "start_url":"/login.html",
+  "display":"standalone",
+  "background_color":"#0b0c10",
+  "theme_color":"#0077b6",
+  "description":"Sistema de gestión de equipos, clientes y cobros para CyberNet.",
+  "icons":[{
+      "src":"https://cdn-icons-png.flaticon.com/512/2933/2933245.png",
+      "sizes":"512x512",
+      "type":"image/png"
+    }]}

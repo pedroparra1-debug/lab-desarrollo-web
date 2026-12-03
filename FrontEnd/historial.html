@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head> 
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0077b6">
     <title>CyberCafé - Historial de Sesiones</title>    
     <link rel="stylesheet" href="main.css">   
     <meta charset="UTF-8">
@@ -72,6 +74,15 @@
             </table>
         </section>
     </main>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => console.log('Service Worker registrado:', reg.scope))
+        .catch(err => console.error('Error al registrar SW:', err));
+    });
+  }
+</script>
 </body>
 </html>
 
