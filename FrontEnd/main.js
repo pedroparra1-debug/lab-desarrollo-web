@@ -84,11 +84,23 @@ document.addEventListener("DOMContentLoaded", () => {
             seccionMetricas.style.display = "none";
         }
     }
-    const recaudacionTotal=parseFloat(localStorage.getItem("recaudacionTotal"))||0;
-    const visorRecaudacion=document.getElementById("Recaudacion-total");
-    if(visorRecaudacion){
-        visorRecaudacion.textContent=`$${recaudacionTotal.toLocaleString()}`;
+    async function cargarRecaudacion(){
+        const visorRecaudacion=document.getElementById("Recaudacion-total");
+        if(!visorRecaudacion) return;
+        try {
+            const resp=await fetch("/api/historial");
+            const datos=await resp.json();
+            let total=0;
+            datos.forEach(item=>{
+                const num=parseInt(String(item.monto||"0").replace(/[^0-9]/g, ""))||0;
+                total+=num;
+            });
+            visorRecaudacion.textContent=`$${total.toLocaleString()}`;
+        } catch(error) {
+            console.log("Error cargando recaudacion", error);
+        }
     }
+    cargarRecaudacion();
     
 const Tarifa_por_minuto=100;
 const tarjetasPC=document.querySelectorAll(".pcs")
@@ -100,6 +112,7 @@ const estadosesion={}
 tarjetasPC.forEach((tarjeta)=>{
     const idPC=tarjeta.id;
     const selectmodo=tarjeta.querySelector(".modo-seleccionado");
+    const selectCliente=tarjeta.querySelector(".cliente-selecconado");
     const inputTiempo=tarjeta.querySelector(".tiempo-input");
     const selectUnidad=tarjeta.querySelector(".unidad");
     const displayCosto=tarjeta.querySelector(".costo");
@@ -151,7 +164,7 @@ tarjetasPC.forEach((tarjeta)=>{
         selectmodo.dispatchEvent(new Event("change"));
         estadoactual.enejecucion=true;
         btnIniciar.textContent="Pausar";
-        estadoactual.intervalo=setInterval(() => {
+        estadoactual.intervalo=setInterval(async () => {
             estadoactual.segundosRestantes--;
             actualizarDisplayCronometro(displayCronometro, estadoactual.segundosRestantes);
         
@@ -164,24 +177,24 @@ tarjetasPC.forEach((tarjeta)=>{
                 const extras = estadoactual.costoExtras || 0;
         const costoT = (mintotales * Tarifa_por_minuto) + extras;
         const fechaHoy = new Date().toISOString().split("T")[0];
+        const clienteElegido = selectCliente && selectCliente.value ? selectCliente.value : "Cliente General";
         const nuevaseccion = {
             fecha: fechaHoy,
-            cliente: "Cliente General",
+            cliente: clienteElegido,
             pc: h3t,
             tiempo: `${mintotales} minutos`,
             monto: `$${costoT.toLocaleString()}`
         };
 
-        let historial = JSON.parse(localStorage.getItem("historial")) || [];
-        historial.unshift(nuevaseccion);
-        localStorage.setItem("historial", JSON.stringify(historial));
-
-        let recaudacionTotal = parseFloat(localStorage.getItem("recaudacionTotal")) || 0;
-        recaudacionTotal += costoT;
-        localStorage.setItem("recaudacionTotal", recaudacionTotal);
-        const visorRecaudacion = document.getElementById("recaudacion-display");
-        if (visorRecaudacion) {
-            visorRecaudacion.textContent = `$${recaudacionTotal.toLocaleString()}`;
+        try {
+            await fetch("/api/historial", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(nuevaseccion)
+            });
+            await cargarRecaudacion();
+        } catch(error) {
+            console.log("Error guardando sesion", error);
         }
 
         Agregarhis(`${h3t}-sesion cerrada. Costo: $${costoT.toLocaleString()}`);
@@ -189,8 +202,9 @@ tarjetasPC.forEach((tarjeta)=>{
         selectmodo.dispatchEvent(new Event("change"));
         alert(`tiempo terminado en ${h3t}. Costo total: $${costoT.toLocaleString()}`);
         estadoactual.costoExtras = 0;
-                
+              displayCosto.textContent = "Costo: 0";  
             }
+          
         }, 1000);
     });
     btnReiniciar.addEventListener("click",()=>{
