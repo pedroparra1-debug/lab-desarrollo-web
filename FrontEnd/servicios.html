@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0077b6">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0077b6">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CyberNet - Administración de Servicios</title>
@@ -10,9 +10,23 @@
 </head>
 <body>
     <header class="encabezado">
-        <h1>CyberNet - Administración de Servicios</h1>
+        <div class="logo">
+            <h1>Panel CyberNet</h1>
+        </div>
+        <nav class="navegacion">
+            <a href="main.html">Inicio/PCs</a>
+            <a href="clientes.html">Gestión de Clientes</a>
+            <a href="servicios.html">Servicios</a>
+            <a href="historial.html">Historial</a>
+            <a href="boleta.html">Generar Boleta</a>
+        </nav>
+        <div class="Usuario">
+            <p>Rol: <strong id="rol-display">Administrador</strong></p>
+            <a href="login.html" class="Boton_cerrar_sesion">Cerrar sesión</a>
+        </div>
     </header>
     <main class="main-container">
+        <h2>Administración de Servicios</h2>
         <section class="historial">
             <h3>Registrar Nuevo Servicio o Producto</h3>
             <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
@@ -38,6 +52,12 @@
     </main>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
+            const rol = localStorage.getItem("userrole") || "Encargado";
+            const textoRol = document.getElementById("rol-display");
+            if (textoRol) {
+                textoRol.textContent = rol;
+            }
+
             const inputNombre = document.getElementById("nombre-servicio");
             const inputPrecio = document.getElementById("precio-servicio");
             const btnGuardar = document.getElementById("btn-guardar-servicio");
@@ -131,14 +151,14 @@
             cargarServicios();
         });
     </script>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js')
-        .then(reg => console.log('Service Worker registrado:', reg.scope))
-        .catch(err => console.error('Error al registrar SW:', err));
-    });
-  }
-</script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('Service Worker registrado:', reg.scope))
+                    .catch(err => console.error('Error al registrar SW:', err));
+            });
+        }
+    </script>
 </body>
 </html>
