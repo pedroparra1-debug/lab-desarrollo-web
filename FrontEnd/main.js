@@ -1,19 +1,45 @@
 document.addEventListener("DOMContentLoaded", () => {
-    function cargarSelectoresServicios(){
+  async function cargarSelectoresServicios(){
         const selects=document.querySelectorAll(".select-agregar-servicio");
-        const listaServicios=JSON.parse(localStorage.getItem("servicios"))||[];
-     selects.forEach(select=>{
-            select.innerHTML=`<option value="">Agregar servicio</option>`;
-         listaServicios.forEach(serv=>{
-         const precioNumerico=parseInt(serv.precio.replace(/[^0-9]/g, ""))||0;
-            const option=document.createElement("option");
-         option.value=precioNumerico;
-         option.textContent=`${serv.nombre} (${serv.precio})`;
-         select.appendChild(option);
-         });
-     });
+        try {
+            const resp=await fetch("/api/servicios");
+            const listaServicios=await resp.json();
+            selects.forEach(select=>{
+                select.innerHTML=`<option value="">Agregar servicio</option>`;
+                listaServicios.forEach(serv=>{
+                    const precioNumerico=parseInt(String(serv.precio).replace(/[^0-9]/g, ""))||0;
+                    const option=document.createElement("option");
+                    option.value=precioNumerico;
+                    option.textContent=`${serv.nombre} (${serv.precio})`;
+                    select.appendChild(option);
+                });
+            });
+        } catch(error) {
+            console.log("Error cargando servicios", error);
+        }
     }
-    cargarSelectoresServicios(); 
+
+    async function cargarSelectoresClientes(){
+        const selects=document.querySelectorAll(".cliente-seleccionado");
+        try {
+            const resp=await fetch("/api/clientes");
+            const listaClientes=await resp.json();
+            selects.forEach(select=>{
+                select.innerHTML=`<option value="Cliente General">Cliente General</option>`;
+                listaClientes.forEach(cli=>{
+                    const option=document.createElement("option");
+                    option.value=cli.nombre;
+                    option.textContent=`${cli.nombre} (${cli.rut})`;
+                    select.appendChild(option);
+                });
+            });
+        } catch(error) {
+            console.log("Error cargando clientes", error);
+        }
+    }
+
+    cargarSelectoresServicios();
+    cargarSelectoresClientes();
     
     document.addEventListener("click", (event) =>{
         if(event.target.classList.contains("btn-sumar-servicio")){
@@ -58,11 +84,23 @@ document.addEventListener("DOMContentLoaded", () => {
             seccionMetricas.style.display = "none";
         }
     }
-    const recaudacionTotal=parseFloat(localStorage.getItem("recaudacionTotal"))||0;
-    const visorRecaudacion=document.getElementById("Recaudacion-total");
-    if(visorRecaudacion){
-        visorRecaudacion.textContent=`$${recaudacionTotal.toLocaleString()}`;
+    async function cargarRecaudacion(){
+        const visorRecaudacion=document.getElementById("Recaudacion-total");
+        if(!visorRecaudacion) return;
+        try {
+            const resp=await fetch("/api/historial");
+            const datos=await resp.json();
+            let total=0;
+            datos.forEach(item=>{
+                const num=parseInt(String(item.monto||"0").replace(/[^0-9]/g, ""))||0;
+                total+=num;
+            });
+            visorRecaudacion.textContent=`$${total.toLocaleString()}`;
+        } catch(error) {
+            console.log("Error cargando recaudacion", error);
+        }
     }
+    cargarRecaudacion();
     
 const Tarifa_por_minuto=100;
 const tarjetasPC=document.querySelectorAll(".pcs")
@@ -74,6 +112,7 @@ const estadosesion={}
 tarjetasPC.forEach((tarjeta)=>{
     const idPC=tarjeta.id;
     const selectmodo=tarjeta.querySelector(".modo-seleccionado");
+    const selectCliente=tarjeta.querySelector(".cliente-seleccionado");
     const inputTiempo=tarjeta.querySelector(".tiempo-input");
     const selectUnidad=tarjeta.querySelector(".unidad");
     const displayCosto=tarjeta.querySelector(".costo");
@@ -106,9 +145,13 @@ tarjetasPC.forEach((tarjeta)=>{
         btnIniciar.textContent="Reanudar";
         return;
         }
+        if (selectmodo.value === "desactivado") {
+    alert("Este equipo está desactivado.");
+    return;
+}
         if(estadoactual.segundosRestantes===0){
             const tiempoValor=parseInt(inputTiempo.value, 10);
-            if(isNaN(tiempoValor)||tiempoValor<0){
+            if(isNaN(tiempoValor)||tiempoValor<=0){
                 alert("eso es imposible, no existe el tiempo negativo xd.");
                 return;
             }
@@ -125,7 +168,7 @@ tarjetasPC.forEach((tarjeta)=>{
         selectmodo.dispatchEvent(new Event("change"));
         estadoactual.enejecucion=true;
         btnIniciar.textContent="Pausar";
-        estadoactual.intervalo=setInterval(() => {
+        estadoactual.intervalo=setInterval(async () => {
             estadoactual.segundosRestantes--;
             actualizarDisplayCronometro(displayCronometro, estadoactual.segundosRestantes);
         
@@ -138,24 +181,24 @@ tarjetasPC.forEach((tarjeta)=>{
                 const extras = estadoactual.costoExtras || 0;
         const costoT = (mintotales * Tarifa_por_minuto) + extras;
         const fechaHoy = new Date().toISOString().split("T")[0];
+        const clienteElegido = selectCliente && selectCliente.value ? selectCliente.value : "Cliente General";
         const nuevaseccion = {
             fecha: fechaHoy,
-            cliente: "Cliente General",
+            cliente: clienteElegido,
             pc: h3t,
             tiempo: `${mintotales} minutos`,
             monto: `$${costoT.toLocaleString()}`
         };
 
-        let historial = JSON.parse(localStorage.getItem("historial")) || [];
-        historial.unshift(nuevaseccion);
-        localStorage.setItem("historial", JSON.stringify(historial));
-
-        let recaudacionTotal = parseFloat(localStorage.getItem("recaudacionTotal")) || 0;
-        recaudacionTotal += costoT;
-        localStorage.setItem("recaudacionTotal", recaudacionTotal);
-        const visorRecaudacion = document.getElementById("recaudacion-display");
-        if (visorRecaudacion) {
-            visorRecaudacion.textContent = `$${recaudacionTotal.toLocaleString()}`;
+        try {
+            await fetch("/api/historial", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(nuevaseccion)
+            });
+            await cargarRecaudacion();
+        } catch(error) {
+            console.log("Error guardando sesion", error);
         }
 
         Agregarhis(`${h3t}-sesion cerrada. Costo: $${costoT.toLocaleString()}`);
@@ -163,8 +206,9 @@ tarjetasPC.forEach((tarjeta)=>{
         selectmodo.dispatchEvent(new Event("change"));
         alert(`tiempo terminado en ${h3t}. Costo total: $${costoT.toLocaleString()}`);
         estadoactual.costoExtras = 0;
-                
+              displayCosto.textContent = "Costo: 0";  
             }
+          
         }, 1000);
     });
     btnReiniciar.addEventListener("click",()=>{
@@ -177,7 +221,7 @@ tarjetasPC.forEach((tarjeta)=>{
         estadoactual.segundosRestantes=0;
         estadoactual.segundostotales=0;
         estadoactual.enejecucion=false;
-        estadoactual.costoExtra = 0;
+        estadoactual.costoExtras = 0;
         displayCronometro.textContent="00:00:00";
         displayCosto.textContent="Costo: 0";
         inputTiempo.value="";

@@ -58,12 +58,11 @@
 
                 <div class="input-group">
                     <label>Servicio / Equipo:</label>
-                    <select x-model="servicio">
+                    <select x-model="servicio" @change="actualizarPrecioServicio()">
                         <option value="">-- Seleccionar --</option>
-                        <option value="Uso PC Gamer (Hora)">Uso PC Gamer ($1.500/hr)</option>
-                        <option value="Uso PC Estándar (Hora)">Uso PC Estándar ($1.000/hr)</option>
-                        <option value="Impresiones / Escáner">Impresiones ($200 c/u)</option>
-                        <option value="Consumo CiberCafé">Consumo CiberCafé</option>
+                        <template x-for="serv in listaServicios" :key="serv._id">
+                            <option :value="serv.nombre" x-text="serv.nombre + ' (' + serv.precio + ')'"></option>
+                        </template>
                     </select>
                     <span class="error-msg" x-text="errores.servicio"></span>
                 </div>
@@ -149,6 +148,22 @@
                 iva: 0,
                 total: 0,
                 errores: {},
+                listaServicios: [],
+                async init() {
+                try {
+                    const resp = await fetch('/api/servicios');
+                    this.listaServicios = await resp.json();
+                } catch (e) {
+                    console.log('Error cargando servicios', e);
+                }
+            },
+
+    actualizarPrecioServicio() {
+    const encontrado = this.listaServicios.find(s => s.nombre === this.servicio);
+    if (encontrado) {
+        this.precioUnitario = parseInt(String(encontrado.precio).replace(/[^0-9]/g, '')) || 1000;
+    }
+},
 
                 validarRut() {
                     this.rut = this.rut.replace(/[^0-9kK-]/g, '');
@@ -182,7 +197,7 @@
                     return valido;
                 },
 
-                generarBoleta() {
+                async generarBoleta() {
                     if (!this.validarFormulario()) return;
 
                     const totalCalculado = this.cantidad * this.precioUnitario;
@@ -193,7 +208,25 @@
                     this.numeroBoleta = 'BOL-' + Math.floor(100000 + Math.random() * 900000);
                     this.fecha = new Date().toLocaleString('es-CL');
                     this.boletaEmitida = true;
-                }
+
+                    const registroHistorial = {
+                            fecha: new Date().toISOString().split('T')[0],
+                            cliente: `${this.nombre} (${this.rut})`,
+                            pc: this.servicio,
+                            tiempo: `${this.cantidad} unid/hrs`,
+                            monto: `$${totalCalculado.toLocaleString('es-CL')}`
+                        };
+
+                        try {
+                            await fetch('/api/historial', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(registroHistorial)
+                            });
+                        } catch (e) {
+                            console.log('Error guardando boleta en historial', e);
+                        }
+                    }
             };
         }
     </script>
