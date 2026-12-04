@@ -18,6 +18,11 @@ app.use(express.static(path.join(__dirname, '../FrontEnd')));
 // Usar las rutas de la API con el prefijo /api
 app.use('/api', rutasApi);
 
+//redirección de ruta hacía login
+app.get('/', (req, res) => {
+    res.redirect('/login.html');
+});
+
 const PORT = process.env.PORT || 3000;
 
 mongoose.connect(process.env.MONGO_URI)
